@@ -963,6 +963,27 @@ module Omnibus
     expose :license_file_path
 
     #
+    # Method to skip the licensing machinery entirely: no LICENSES directory
+    # is prepared, no license files are collected or downloaded, and the
+    # project LICENSE file is not created. Projects whose license payloads
+    # are provided by some other mechanism (e.g. installed by a build step)
+    # set this to true.
+    #
+    # @example
+    #   skip_licensing true
+    #
+    # @return [Boolean]
+    #
+    def skip_licensing(val = NULL)
+      if null?(val)
+        @skip_licensing || false
+      else
+        @skip_licensing = val
+      end
+    end
+    expose :skip_licensing
+
+    #
     # Method to enable whether or not a build should be stripped.
     #
     # @example
@@ -1435,9 +1456,15 @@ module Omnibus
         packager.install(packages, enablerepo)
       end
 
-      Licensing.create_incrementally(self) do |license_collector|
+      if skip_licensing
         softwares.each do |software|
-          software.build_me([license_collector])
+          software.build_me
+        end
+      else
+        Licensing.create_incrementally(self) do |license_collector|
+          softwares.each do |software|
+            software.build_me([license_collector])
+          end
         end
       end
 
