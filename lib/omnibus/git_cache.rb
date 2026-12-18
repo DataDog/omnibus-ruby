@@ -77,6 +77,10 @@ module Omnibus
       else
         create_directory(File.dirname(cache_path))
         git_cmd("init -q")
+        # Bootstrap HEAD with an empty base commit: incremental snapshots tag at
+        # HEAD, and the first software of a from-scratch build may leave nothing
+        # to commit (e.g. it only creates directories).
+        git_cmd(%Q{commit -q --allow-empty -m "Base commit for the git cache"})
         true
       end
     end
